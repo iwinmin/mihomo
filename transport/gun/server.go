@@ -1,19 +1,19 @@
 package gun
 
 import (
+	"fmt"
 	"io"
 	"net"
-	"net/http"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/metacubex/mihomo/common/buf"
+	"github.com/metacubex/mihomo/common/httputils"
 	N "github.com/metacubex/mihomo/common/net"
-	C "github.com/metacubex/mihomo/constant"
 
-	"golang.org/x/net/http2"
-	"golang.org/x/net/http2/h2c"
+	"github.com/metacubex/http"
+	"github.com/metacubex/http/h2c"
 )
 
 const idleTimeout = 30 * time.Second
@@ -25,7 +25,7 @@ type ServerOption struct {
 }
 
 func NewServerHandler(options ServerOption) http.Handler {
-	path := "/" + options.ServiceName + "/Tun"
+	path := ServiceNameToPath(options.ServiceName)
 	connHandler := options.ConnHandler
 	httpHandler := options.HttpHandler
 	if httpHandler == nil {
@@ -43,18 +43,9 @@ func NewServerHandler(options ServerOption) http.Handler {
 			writer.WriteHeader(http.StatusOK)
 
 			conn := &Conn{
-				initFn: func() (io.ReadCloser, netAddr, error) {
-					nAddr := netAddr{}
-					if request.RemoteAddr != "" {
-						metadata := C.Metadata{}
-						if err := metadata.SetRemoteAddress(request.RemoteAddr); err == nil {
-							nAddr.remoteAddr = net.TCPAddrFromAddrPort(metadata.AddrPort())
-						}
-					}
-					if addr, ok := request.Context().Value(http.LocalAddrContextKey).(net.Addr); ok {
-						nAddr.localAddr = addr
-					}
-					return request.Body, nAddr, nil
+				initFn: func(addr *httputils.NetAddr) (io.ReadCloser, error) {
+					httputils.SetAddrFromRequest(addr, request)
+					return h2RequestBodyWrapper{request.Body}, nil
 				},
 				writer: writer,
 			}
@@ -72,9 +63,22 @@ func NewServerHandler(options ServerOption) http.Handler {
 		}
 
 		httpHandler.ServeHTTP(writer, request)
-	}), &http2.Server{
+	}), &http.Http2Server{
 		IdleTimeout: idleTimeout,
 	})
+}
+
+// h2RequestBodyWrapper used to conceal the h2-special typed error before return to caller
+type h2RequestBodyWrapper struct {
+	io.ReadCloser
+}
+
+func (r h2RequestBodyWrapper) Read(p []byte) (n int, err error) {
+	n, err = r.ReadCloser.Read(p)
+	if err != nil && err != io.EOF {
+		err = fmt.Errorf("h2: %s", err.Error())
+	}
+	return
 }
 
 // h2ConnWrapper used to avoid "panic: Write called after Handler finished" for gun.Conn

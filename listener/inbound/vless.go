@@ -12,10 +12,14 @@ import (
 type VlessOption struct {
 	BaseOption
 	Users           []VlessUser   `inbound:"users"`
+	Decryption      string        `inbound:"decryption,omitempty"`
 	WsPath          string        `inbound:"ws-path,omitempty"`
+	XHTTPConfig     XHTTPConfig   `inbound:"xhttp-config,omitempty"`
 	GrpcServiceName string        `inbound:"grpc-service-name,omitempty"`
 	Certificate     string        `inbound:"certificate,omitempty"`
 	PrivateKey      string        `inbound:"private-key,omitempty"`
+	ClientAuthType  string        `inbound:"client-auth-type,omitempty"`
+	ClientAuthCert  string        `inbound:"client-auth-cert,omitempty"`
 	EchKey          string        `inbound:"ech-key,omitempty"`
 	RealityConfig   RealityConfig `inbound:"reality-config,omitempty"`
 	MuxOption       MuxOption     `inbound:"mux-option,omitempty"`
@@ -25,6 +29,20 @@ type VlessUser struct {
 	Username string `inbound:"username,omitempty"`
 	UUID     string `inbound:"uuid"`
 	Flow     string `inbound:"flow,omitempty"`
+}
+
+type XHTTPConfig struct {
+	Path string `inbound:"path,omitempty"`
+	Host string `inbound:"host,omitempty"`
+	Mode string `inbound:"mode,omitempty"`
+}
+
+func (o XHTTPConfig) Build() LC.XHTTPConfig {
+	return LC.XHTTPConfig{
+		Path: o.Path,
+		Host: o.Host,
+		Mode: o.Mode,
+	}
 }
 
 func (o VlessOption) Equal(config C.InboundConfig) bool {
@@ -58,10 +76,14 @@ func NewVless(options *VlessOption) (*Vless, error) {
 			Enable:          true,
 			Listen:          base.RawAddress(),
 			Users:           users,
+			Decryption:      options.Decryption,
 			WsPath:          options.WsPath,
+			XHTTPConfig:     options.XHTTPConfig.Build(),
 			GrpcServiceName: options.GrpcServiceName,
 			Certificate:     options.Certificate,
 			PrivateKey:      options.PrivateKey,
+			ClientAuthType:  options.ClientAuthType,
+			ClientAuthCert:  options.ClientAuthCert,
 			EchKey:          options.EchKey,
 			RealityConfig:   options.RealityConfig.Build(),
 			MuxOption:       options.MuxOption.Build(),
