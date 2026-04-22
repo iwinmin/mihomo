@@ -13,7 +13,7 @@ on:
     branches:
       - Mod
     tags:
-      - "v*"
+      - "mod-*"
   pull_request:
     branches:
       - Mod
@@ -148,7 +148,7 @@ jobs:
           # - { goos: linux, goarch: amd64, goamd64: v1, output: amd64-v1-go123, goversion: '1.23', test: test }
           - { goos: linux, goarch: amd64, goamd64: v2, output: amd64-v2-go123, goversion: '1.23' }
           # - { goos: linux, goarch: amd64, goamd64: v3, output: amd64-v3-go123, goversion: '1.23' }
-          - { goos: linux, goarch: amd64, goamd64: v2, output: amd64-v2-go123, goversion: '1.24' }
+          - { goos: linux, goarch: amd64, goamd64: v2, output: amd64-v2-go124, goversion: '1.24' }
 
           # only for test
           # - { goos: linux, goarch: '386', output: '386-go120', goversion: '1.20' }
