@@ -6,6 +6,7 @@ import (
 
 	"github.com/metacubex/mihomo/adapter/inbound"
 	N "github.com/metacubex/mihomo/common/net"
+	"github.com/metacubex/mihomo/component/proxyprotocol"
 	C "github.com/metacubex/mihomo/constant"
 	LC "github.com/metacubex/mihomo/listener/config"
 	"github.com/metacubex/mihomo/listener/sing"
@@ -60,6 +61,11 @@ func New(config LC.ShadowsocksServer, tunnel C.Tunnel, additions ...inbound.Addi
 		if err != nil {
 			return nil, err
 		}
+
+		// Wrap with PROXY protocol listener to detect and parse PROXY protocol header
+		// before TLS/reality wrapping
+		l = proxyprotocol.NewListener(l)
+
 		sl.listeners = append(sl.listeners, l)
 
 		go func() {
